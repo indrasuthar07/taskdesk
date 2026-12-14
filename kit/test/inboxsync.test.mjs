@@ -57,8 +57,25 @@ test('decodeWords: RFC 2047 encoded-words in header values read as text', () => 
   assert.equal(s.decodeWords('=?UTF-8?Q?J=C3=BCrgen?= =?UTF-8?Q?_M=C3=BCller?='), 'Jürgen Müller')
   // Plain text, a charset we do not read and a malformed word stay as they came.
   assert.equal(s.decodeWords('Jane <j@example.com>'), 'Jane <j@example.com>')
-  assert.equal(s.decodeWords('=?windows-1252?Q?x?='), '=?windows-1252?Q?x?=')
+  assert.equal(s.decodeWords('=?x-unknown?Q?x?='), '=?x-unknown?Q?x?=')
   assert.equal(s.decodeWords('=?UTF-8?X?not-a-word?='), '=?UTF-8?X?not-a-word?=')
+})
+
+test('decodeWords: headers use their declared charset for Q and B encoded words', () => {
+  assert.equal(s.decodeWords('=?windows-1252?Q?Andr=E9_=96_20=80?='), 'André – 20€')
+  assert.equal(s.decodeWords('=?Shift_JIS?B?k/qWew==?='), '日本')
+  assert.equal(s.decodeWords('=?KOI8-R?B?8NLJ18XU?='), 'Привет')
+  assert.equal(s.decodeWords('=?windows-1252?Q?Andr=E9?=\r\n =?UTF-8?Q?_M=C3=BCller?='), 'André Müller')
+})
+
+test('gmailThread: legacy charset headers become readable subjects and sender names', () => {
+  const message = msg('m1', '=?windows-1252?Q?Andr=E9?= <andre@example.com>', 'Hello')
+  message.payload.headers.find(h => h.name === 'Subject').value = '=?Shift_JIS?B?k/qWew==?='
+  const thread = s.gmailThread({ id: 't1', messages: [message] }, 'me@example.com')
+  assert.equal(thread.subject, '日本')
+  assert.deepEqual(thread.people, ['André'])
+  assert.equal(thread.messages[0].from, 'André')
+  assert.equal(thread.messages[0].addr, 'andre@example.com')
 })
 
 test('gmailThread: encoded-word senders and subjects read as text', () => {

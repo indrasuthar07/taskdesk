@@ -83,6 +83,7 @@ function decodeWord(m) {
     const cs = w[1].toLowerCase().replace(/[^a-z0-9]/g, '')
     if (cs === 'utf8') return raw.toString('utf8')
     if (cs === 'iso88591' || cs === 'latin1' || cs === 'usascii' || cs === 'ascii') return raw.toString('latin1')
+    return new TextDecoder(w[1]).decode(raw)
   } catch {
     /* undecodable: as it came */
   }
